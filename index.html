@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calendario dell'Avvento Fotografico</title>
-<meta name="description" content="Calendario dell'avvento fotografico per famiglia: 24 caselle, una per ogni giorno di dicembre, con un tema da fotografare. Le foto appaiono in una cornice stile polaroid.">
+<meta name="description" content="Calendario dell'avvento fotografico per famiglia: 24 caselle, una per ogni giorno di dicembre, con un tema da fotografare. Ogni giorno Auri e Febe caricano la propria foto in una cornice stile polaroid.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,500&family=Caveat:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -72,10 +72,10 @@
   <header class="head">
     <div class="eyebrow">Calendario dell'avvento</div>
     <h1 class="display">24 scatti, un giorno alla volta</h1>
-    <p>Ogni giorno si sblocca la sua casella con un tema da fotografare. Carica la foto entro mezzanotte: se arrivi più tardi puoi recuperare comunque, verrà segnata “in ritardo”.</p>
+    <p>Ogni giorno si sblocca la sua casella con un tema da fotografare: sia Auri che Febe caricano la propria foto entro mezzanotte. Chi arriva più tardi può comunque recuperare, verrà segnata “in ritardo”.</p>
     <div class="progress-row">
       <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
-      <div class="progress-label" id="progressLabel">0 / 24 giorni</div>
+      <div class="progress-label" id="progressLabel">0 / 0 foto</div>
     </div>
     <div class="banner" id="permBanner">
       Non riesco a collegarmi al database: controlla la connessione e ricarica la pagina.
@@ -89,7 +89,7 @@
 <style>
   .grid{
     display:grid;
-    grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
     gap:16px;
     margin-top:28px;
   }
@@ -114,53 +114,46 @@
   .card.locked .lock-num{font-family:'Fraunces',serif;font-size:26px;color:#b7ab97}
   .card.locked .lock-date{font-size:12px;margin-top:6px;font-weight:600}
 
-  /* open, empty */
-  .card.open{
+  /* open day card, containing two slots (Auri / Febe) */
+  .card.open-day{
     background:var(--surface);
-    border:2px dashed var(--gold);
-    align-items:center;justify-content:center;text-align:center;padding:14px;
+    border:1.5px solid var(--line);
+    padding:12px;
+    box-shadow:0 6px 14px rgba(44,36,32,.10);
+    transition:box-shadow .2s ease, transform .2s ease;
   }
-  .card.open:hover{background:#fffaf0}
-  .card.open .open-num{
-    width:30px;height:30px;border-radius:50%;background:var(--berry);color:#fff;
-    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;
-    position:absolute;top:10px;left:10px;
+  .card.open-day:hover{box-shadow:0 10px 20px rgba(44,36,32,.16);transform:translateY(-1px)}
+  .card.open-day.catchup{border-color:var(--berry)}
+  .card.open-day.complete{border-color:var(--pine)}
+  .day-top{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px}
+  .day-top .num{
+    flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--berry);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;
   }
-  .card.open .plus{font-size:28px;color:var(--gold);font-weight:300;line-height:1}
-  .card.open .theme{font-size:13px;color:var(--ink);font-weight:600;margin-top:6px}
-  .card.open.catchup{border-color:var(--berry)}
-  .card.open .hint{font-size:11px;color:var(--muted);margin-top:4px}
-
-  /* filled: polaroid */
-  .card.filled{
-    background:#fff;
-    padding:10px 10px 0;
-    box-shadow:0 8px 18px rgba(44,36,32,.16);
-    transform:rotate(var(--tilt,0deg));
-    transition:transform .2s ease, box-shadow .2s ease;
+  .day-top .theme{font-family:'Caveat',cursive;font-size:17px;line-height:1.15;color:var(--ink);flex:1}
+  .slots{display:flex;gap:8px}
+  .slot{flex:1;min-width:0;border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+  .slot-photo{position:relative;flex:1;min-height:96px;background:#ece3d2;border-radius:8px;overflow:hidden}
+  .slot-photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .slot-photo .badge-late{
+    position:absolute;top:4px;right:4px;background:var(--berry);color:#fff;
+    font-size:8px;font-weight:700;border-radius:99px;padding:2px 6px;letter-spacing:.02em;
   }
-  .card.filled:hover{transform:rotate(0deg) scale(1.03);box-shadow:0 12px 24px rgba(44,36,32,.22);z-index:2}
-  .card.filled .photo-box{
-    position:relative;flex:1;border-radius:4px;overflow:hidden;background:#ece3d2;min-height:110px;
+  .slot-name{font-size:11px;text-align:center;padding:5px 0 0;font-weight:700;color:var(--ink)}
+  .slot.empty .slot-photo{
+    border:2px dashed var(--gold);display:flex;align-items:center;justify-content:center;background:#fdfaf3;cursor:pointer;
   }
-  .card.filled .photo-box img{width:100%;height:100%;object-fit:cover;display:block}
-  .card.filled .badge-num{
-    position:absolute;top:6px;left:6px;background:rgba(44,36,32,.75);color:#fff;
-    font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;
-  }
-  .card.filled .badge-late{
-    position:absolute;top:6px;right:6px;background:var(--berry);color:#fff;
-    font-size:10px;font-weight:700;border-radius:99px;padding:2px 7px;letter-spacing:.03em;
-  }
-  .card.filled .strip{padding:10px 4px 14px;text-align:center}
-  .card.filled .strip .theme{font-family:'Caveat',cursive;font-size:19px;line-height:1.1;color:var(--ink)}
-  .card.filled .strip .who{font-size:10px;color:var(--muted);margin-top:2px}
+  .slot.empty .slot-photo:hover{background:#fff6e3}
+  .slot.empty .plus{font-size:22px;color:var(--gold);font-weight:300;line-height:1}
+  .slot.filled .slot-photo{cursor:pointer}
+  .day-hint{font-size:11px;color:var(--muted);margin-top:8px;text-align:center}
+  .card.open-day.complete .day-hint{color:var(--pine);font-weight:700}
 </style>
 
   <div class="grid" id="grid" aria-live="polite"></div>
 </div>
 
-<!-- ===================== UPLOAD MODAL ===================== -->
+<!-- ===================== DAY MODAL ===================== -->
 <style>
   .overlay{
     position:fixed;inset:0;background:rgba(32,26,20,.55);display:none;
@@ -181,42 +174,24 @@
   .collage-preview img{width:100%;display:block}
   .sheet h2{margin:0 0 4px;font-size:22px;color:var(--pine)}
   .sheet .sheet-theme{font-family:'Caveat',cursive;font-size:20px;color:var(--berry);margin:0 0 16px}
-  .field{margin-bottom:14px}
-  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--ink)}
-  .field input[type=text]{
-    width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);font-size:15px;background:#fff;
-  }
-  .field input[type=text]:focus{outline:2px solid var(--gold)}
+  .form-error{color:var(--berry);font-size:13px;margin:8px 0 0;min-height:16px}
+  .sheet-actions{display:flex;gap:10px;margin-top:18px}
+  .sheet-actions .btn{flex:1}
+  .view-photo{width:100%;border-radius:10px;max-height:34vh;object-fit:contain;background:#efe6d4}
+
+  .day-blocks{display:flex;flex-direction:column;gap:18px}
+  .day-block{border:1.5px solid var(--line);border-radius:12px;padding:14px;background:#fff}
+  .day-block .block-name{font-weight:700;font-size:15px;margin-bottom:8px;color:var(--pine)}
+  .day-block .mini-late{font-size:11px;font-weight:700;color:var(--berry);margin-left:6px}
+  .day-block.filled .view-meta{font-size:12px;color:var(--muted);margin:8px 0 10px}
   .drop{
     border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;cursor:pointer;background:#fdfaf3;
   }
   .drop.has-preview{padding:0;border-style:solid;overflow:hidden}
-  .drop img{width:100%;max-height:260px;object-fit:contain;display:block;background:#efe6d4}
+  .drop img{width:100%;max-height:220px;object-fit:contain;display:block;background:#efe6d4}
   .drop .drop-label{font-size:13px;color:var(--muted)}
-  .form-error{color:var(--berry);font-size:13px;margin:8px 0 0;min-height:16px}
-  .sheet-actions{display:flex;gap:10px;margin-top:18px}
-  .sheet-actions .btn{flex:1}
-  .view-photo{width:100%;border-radius:10px;max-height:50vh;object-fit:contain;background:#efe6d4}
-  .view-meta{font-size:13px;color:var(--muted);margin:10px 0 0}
-  .name-chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{
-    appearance:none;border:1.5px solid var(--line);background:#fff;color:var(--ink);
-    padding:9px 16px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer;
-  }
-  .chip.active{background:var(--pine);border-color:var(--pine);color:#f4f8f6}
-  .chip-ghost{background:transparent;border-style:dashed;color:var(--muted)}
-  .preview-label{font-size:12px;color:var(--muted);text-align:center;margin:16px 0 8px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
-  .mini-card{
-    background:#fff;padding:10px 10px 14px;border-radius:4px;
-    box-shadow:0 8px 18px rgba(44,36,32,.16);max-width:220px;margin:0 auto;
-  }
-  .mini-photo{
-    position:relative;border-radius:4px;overflow:hidden;background:#ece3d2;aspect-ratio:1/1;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .mini-photo img{width:100%;height:100%;object-fit:cover;display:block}
-  .mini-placeholder{font-size:12px;color:var(--muted);text-align:center;padding:0 10px}
-  .mini-strip{text-align:center;font-size:18px;color:var(--ink);padding-top:8px}
+  .day-block .block-upload-btn{width:100%;margin-top:10px}
+  .day-block .block-replace-btn{width:100%}
 </style>
 <div class="overlay" id="overlay">
   <div class="sheet" id="sheet"></div>
@@ -273,6 +248,7 @@
   const YEAR = new Date().getFullYear();
   const START_DAY = 8; // si parte da oggi: i giorni precedenti restano nascosti
   const TOTAL_DAYS = 24 - START_DAY + 1;
+  const FAMILY_NAMES = ['Auri','Febe']; // ogni giorno richiede una foto da ciascuna
 
   const pad2 = n => String(n).padStart(2,'0');
   function dayBounds(n){
@@ -290,15 +266,11 @@
     return '';
   }
 
-  /* deterministic small tilt per day, purely decorative */
-  function tiltFor(n){
-    const seq=[-3,2,-2,3,-1.5,1.5];
-    return seq[n % seq.length];
-  }
-
   /* ---------- state ---------- */
-  let entries = {};     // { "01": {photo,uploadedBy,uploadedAt,late}, ... }
+  // entries["08"] = { Auri: {photo,uploadedBy,uploadedAt,late}, Febe: {...} }
+  let entries = {};
   let activeDay = null;
+  let dayModalState = { pendingFiles:{}, editing:new Set() };
 
   const gridEl = document.getElementById('grid');
   const overlayEl = document.getElementById('overlay');
@@ -311,57 +283,23 @@
   function render(){
     const now = new Date();
     let filledCount = 0;
+    const totalSlots = TOTAL_DAYS * FAMILY_NAMES.length;
     const frag = document.createDocumentFragment();
 
     for(let n=START_DAY;n<=24;n++){
       const id = pad2(n);
-      const entry = entries[id];
+      const dayEntry = entries[id] || {};
       const temi = TEMI[n-1];
-      const {start} = dayBounds(n);
+      const {start,end} = dayBounds(n);
       const card = document.createElement('div');
       card.className = 'card';
       card.tabIndex = 0;
       card.dataset.day = n;
 
-      if (entry){
-        filledCount++;
-        card.classList.add('filled');
-        card.style.setProperty('--tilt', tiltFor(n)+'deg');
+      const filledNames = FAMILY_NAMES.filter(name => dayEntry[name] && safeImgSrc(dayEntry[name].photo));
+      filledCount += filledNames.length;
 
-        const photoBox = document.createElement('div');
-        photoBox.className = 'photo-box';
-        const src = safeImgSrc(entry.photo);
-        if (src){
-          const img = document.createElement('img');
-          img.src = src;
-          img.alt = "Foto giorno "+n+": "+temi;
-          photoBox.appendChild(img);
-        }
-        const badgeNum = document.createElement('span');
-        badgeNum.className = 'badge-num';
-        badgeNum.textContent = n;
-        photoBox.appendChild(badgeNum);
-        if (entry.late){
-          const badgeLate = document.createElement('span');
-          badgeLate.className = 'badge-late';
-          badgeLate.textContent = 'IN RITARDO';
-          photoBox.appendChild(badgeLate);
-        }
-        card.appendChild(photoBox);
-
-        const strip = document.createElement('div');
-        strip.className = 'strip';
-        const themeEl = document.createElement('div');
-        themeEl.className = 'theme';
-        themeEl.textContent = temi;
-        strip.appendChild(themeEl);
-        const whoEl = document.createElement('div');
-        whoEl.className = 'who';
-        whoEl.textContent = entry.uploadedBy ? ('da '+entry.uploadedBy) : '';
-        strip.appendChild(whoEl);
-        card.appendChild(strip);
-
-      } else if (now < start){
+      if (now < start){
         card.classList.add('locked');
         const giorni = Math.ceil((start-now)/86400000);
         const numEl = document.createElement('div');
@@ -374,23 +312,62 @@
         card.appendChild(dateEl);
 
       } else {
-        card.classList.add('open');
-        if (now.getTime() >= dayBounds(n).end.getTime()) card.classList.add('catchup');
-        const numEl = document.createElement('div');
-        numEl.className = 'open-num';
+        const complete = filledNames.length === FAMILY_NAMES.length;
+        const isCatchup = now.getTime() >= end.getTime() && !complete;
+        card.classList.add('open-day');
+        if (complete) card.classList.add('complete');
+        if (isCatchup) card.classList.add('catchup');
+
+        const top = document.createElement('div');
+        top.className = 'day-top';
+        const numEl = document.createElement('span');
+        numEl.className = 'num';
         numEl.textContent = n;
-        card.appendChild(numEl);
-        const plus = document.createElement('div');
-        plus.className = 'plus';
-        plus.textContent = '+';
-        card.appendChild(plus);
-        const themeEl = document.createElement('div');
+        top.appendChild(numEl);
+        const themeEl = document.createElement('span');
         themeEl.className = 'theme';
         themeEl.textContent = temi;
-        card.appendChild(themeEl);
+        top.appendChild(themeEl);
+        card.appendChild(top);
+
+        const slots = document.createElement('div');
+        slots.className = 'slots';
+        FAMILY_NAMES.forEach(name => {
+          const entry = dayEntry[name];
+          const src = entry ? safeImgSrc(entry.photo) : '';
+          const slot = document.createElement('div');
+          slot.className = 'slot '+(src ? 'filled' : 'empty');
+          const photoBox = document.createElement('div');
+          photoBox.className = 'slot-photo';
+          if (src){
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = name+', giorno '+n;
+            photoBox.appendChild(img);
+            if (entry.late){
+              const lateB = document.createElement('span');
+              lateB.className = 'badge-late';
+              lateB.textContent = 'IN RITARDO';
+              photoBox.appendChild(lateB);
+            }
+          } else {
+            const plus = document.createElement('div');
+            plus.className = 'plus';
+            plus.textContent = '+';
+            photoBox.appendChild(plus);
+          }
+          slot.appendChild(photoBox);
+          const nameEl = document.createElement('div');
+          nameEl.className = 'slot-name';
+          nameEl.textContent = name;
+          slot.appendChild(nameEl);
+          slots.appendChild(slot);
+        });
+        card.appendChild(slots);
+
         const hint = document.createElement('div');
-        hint.className = 'hint';
-        hint.textContent = card.classList.contains('catchup') ? 'in ritardo, ma si può recuperare' : 'carica entro mezzanotte';
+        hint.className = 'day-hint';
+        hint.textContent = complete ? '✓ completo' : (isCatchup ? 'in ritardo, ma si può recuperare' : 'carica entro mezzanotte');
         card.appendChild(hint);
       }
 
@@ -399,22 +376,20 @@
     gridEl.innerHTML = '';
     gridEl.appendChild(frag);
 
-    const pct = Math.round(filledCount/TOTAL_DAYS*100);
+    const pct = totalSlots ? Math.round(filledCount/totalSlots*100) : 0;
     progressFill.style.width = pct+'%';
-    progressLabel.textContent = filledCount+' / '+TOTAL_DAYS+' giorni';
+    progressLabel.textContent = filledCount+' / '+totalSlots+' foto';
   }
 
   gridEl.addEventListener('click', e => {
     const card = e.target.closest('.card');
     if (!card) return;
     const n = Number(card.dataset.day);
-    const id = pad2(n);
     if (card.classList.contains('locked')){
       flashLocked(card);
       return;
     }
-    if (entries[id]) openViewSheet(n);
-    else openUploadSheet(n);
+    openDaySheet(n);
   });
   gridEl.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' '){
@@ -429,135 +404,126 @@
     );
   }
 
-  /* ---------- upload sheet ---------- */
-  const FAMILY_NAMES = ['Auri','Febe'];
-
-  function openUploadSheet(n){
+  /* ---------- day sheet: shows / collects BOTH children's photos for one day ---------- */
+  function openDaySheet(n){
     activeDay = n;
-    const id = pad2(n);
-    const temi = TEMI[n-1];
-    const savedName = localStorage.getItem('avvento_nome') || '';
-    const savedIsFamily = FAMILY_NAMES.includes(savedName);
-
-    const chipsHtml = FAMILY_NAMES.map(name =>
-      '<button type="button" class="chip'+(savedName===name?' active':'')+'" data-name="'+escapeHtml(name)+'">'+escapeHtml(name)+'</button>'
-    ).join('') + '<button type="button" class="chip chip-ghost'+(savedName && !savedIsFamily?' active':'')+'" id="otherNameBtn">Altro nome</button>';
-
-    sheetEl.className = 'sheet';
-    sheetEl.innerHTML =
-      '<h2>Giorno '+n+'</h2>'+
-      '<p class="sheet-theme">'+escapeHtml(temi)+'</p>'+
-      '<div class="field"><label>Chi carica la foto?</label>'+
-      '<div class="name-chips" id="nameChips">'+chipsHtml+'</div>'+
-      '<input type="text" id="nameInput" placeholder="Scrivi il nome" '+
-        'style="display:'+(!savedName || savedIsFamily ? 'none':'block')+';margin-top:8px" value="'+escapeHtml(savedIsFamily?'':savedName)+'"></div>'+
-      '<div class="field"><label>Foto del giorno</label>'+
-      '<div class="drop" id="dropZone"><span class="drop-label">Tocca per scegliere una foto dalla galleria</span></div>'+
-      '<input type="file" accept="image/*" id="fileInput" style="display:none"></div>'+
-      '<div class="preview-label" id="previewLabel" style="display:none">Così apparirà nel calendario</div>'+
-      '<div class="mini-card" id="previewCard" style="display:none">'+
-        '<div class="mini-photo" id="previewPhoto"></div>'+
-        '<div class="mini-strip hand">'+escapeHtml(temi)+'</div>'+
-      '</div>'+
-      '<p class="form-error" id="formError"></p>'+
-      '<div class="sheet-actions">'+
-        '<button class="btn btn-ghost" id="cancelBtn">Annulla</button>'+
-        '<button class="btn btn-primary" id="submitBtn">Carica</button>'+
-      '</div>';
+    dayModalState.pendingFiles = {};
+    dayModalState.editing = new Set();
+    renderDaySheetContent(n);
     overlayEl.classList.add('show');
-
-    const fileInput = document.getElementById('fileInput');
-    const dropZone = document.getElementById('dropZone');
-    const submitBtn = document.getElementById('submitBtn');
-    const cancelBtn = document.getElementById('cancelBtn');
-    const errorEl = document.getElementById('formError');
-    const nameInput = document.getElementById('nameInput');
-    const otherNameBtn = document.getElementById('otherNameBtn');
-    const chipsEl = document.getElementById('nameChips');
-    const previewCard = document.getElementById('previewCard');
-    const previewPhoto = document.getElementById('previewPhoto');
-    const previewLabel = document.getElementById('previewLabel');
-    let chosenFile = null;
-    let chosenName = savedIsFamily ? savedName : '';
-
-    chipsEl.querySelectorAll('.chip').forEach(btn => {
-      btn.addEventListener('click', () => {
-        chipsEl.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        if (btn === otherNameBtn){
-          nameInput.style.display = 'block';
-          chosenName = '';
-          nameInput.focus();
-        } else {
-          nameInput.style.display = 'none';
-          chosenName = btn.dataset.name;
-        }
-      });
-    });
-    nameInput.addEventListener('input', () => { chosenName = nameInput.value.trim(); });
-
-    dropZone.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', () => {
-      const f = fileInput.files[0];
-      if (!f) return;
-      chosenFile = f;
-      const url = URL.createObjectURL(f);
-      dropZone.classList.add('has-preview');
-      dropZone.innerHTML = '<img src="'+url+'" alt="Anteprima">';
-      previewPhoto.innerHTML = '<img src="'+url+'" alt="Anteprima nella cornice">';
-      previewCard.style.display = 'block';
-      previewLabel.style.display = 'block';
-    });
-    cancelBtn.addEventListener('click', closeSheet);
-    submitBtn.addEventListener('click', async () => {
-      errorEl.textContent = '';
-      const nameVal = (nameInput.style.display !== 'none' ? nameInput.value.trim() : chosenName);
-      if (!chosenFile){ errorEl.textContent = 'Scegli prima una foto.'; return; }
-      submitBtn.disabled = true; submitBtn.textContent = 'Carico…';
-      try{
-        if (nameVal) localStorage.setItem('avvento_nome', nameVal);
-        const dataUri = await photoToDataUri(chosenFile);
-        const {end} = dayBounds(n);
-        const late = Date.now() >= end.getTime();
-        await db.collection('giorni').doc(id).set({
-          photo: dataUri,
-          uploadedBy: nameVal || 'Qualcuno di famiglia',
-          uploadedAt: new Date().toISOString(),
-          late: late
-        });
-        closeSheet();
-      }catch(err){
-        errorEl.textContent = friendlyError(err);
-        submitBtn.disabled = false; submitBtn.textContent = 'Carica';
-      }
-    });
   }
 
-  function openViewSheet(n){
-    activeDay = n;
+  function blockHtml(n, name, entry){
+    const editing = dayModalState.editing.has(name);
+    const src = (entry && !editing) ? safeImgSrc(entry.photo) : '';
+    if (src){
+      const when = entry.late ? ' <span class="mini-late">in ritardo</span>' : '';
+      return '<div class="day-block filled" data-name="'+escapeHtml(name)+'">'+
+        '<div class="block-name">'+escapeHtml(name)+when+'</div>'+
+        '<img class="view-photo" src="'+src+'" alt="Foto di '+escapeHtml(name)+', giorno '+n+'">'+
+        '<button type="button" class="btn btn-berry block-replace-btn" data-name="'+escapeHtml(name)+'">Sostituisci foto</button>'+
+        '</div>';
+    }
+    const pending = dayModalState.pendingFiles[name];
+    const hasPreview = !!pending;
+    return '<div class="day-block empty" data-name="'+escapeHtml(name)+'">'+
+      '<div class="block-name">'+escapeHtml(name)+'</div>'+
+      '<div class="drop'+(hasPreview?' has-preview':'')+'" data-name="'+escapeHtml(name)+'">'+
+        (hasPreview ? '<img src="'+pending.previewUrl+'" alt="Anteprima">' : '<span class="drop-label">Tocca per scegliere una foto dalla galleria</span>')+
+      '</div>'+
+      '<input type="file" accept="image/*" class="block-file-input" data-name="'+escapeHtml(name)+'" style="display:none">'+
+      '<p class="form-error" data-name="'+escapeHtml(name)+'"></p>'+
+      '<button type="button" class="btn btn-primary block-upload-btn" data-name="'+escapeHtml(name)+'" '+(hasPreview?'':'disabled')+'>Carica</button>'+
+    '</div>';
+  }
+
+  function renderDaySheetContent(n){
     const id = pad2(n);
-    const entry = entries[id];
     const temi = TEMI[n-1];
-    const src = safeImgSrc(entry.photo);
+    const dayEntry = entries[id] || {};
+    const blocksHtml = FAMILY_NAMES.map(name => blockHtml(n, name, dayEntry[name])).join('');
     sheetEl.className = 'sheet';
     sheetEl.innerHTML =
       '<h2>Giorno '+n+'</h2>'+
       '<p class="sheet-theme">'+escapeHtml(temi)+'</p>'+
-      (src ? '<img class="view-photo" src="'+src+'" alt="Foto giorno '+n+'">' : '') +
-      '<p class="view-meta">Caricata da '+escapeHtml(entry.uploadedBy||'?')+(entry.late?' · in ritardo':'')+'</p>'+
-      '<div class="sheet-actions">'+
-        '<button class="btn btn-ghost" id="closeBtn">Chiudi</button>'+
-        '<button class="btn btn-berry" id="replaceBtn">Sostituisci foto</button>'+
-      '</div>';
-    overlayEl.classList.add('show');
-    document.getElementById('closeBtn').addEventListener('click', closeSheet);
-    document.getElementById('replaceBtn').addEventListener('click', () => openUploadSheet(n));
+      '<div class="day-blocks">'+blocksHtml+'</div>'+
+      '<div class="sheet-actions"><button type="button" class="btn btn-ghost" id="closeDayBtn">Chiudi</button></div>';
+  }
+
+  sheetEl.addEventListener('click', e => {
+    const closeBtn = e.target.closest('#closeDayBtn');
+    if (closeBtn){ closeSheet(); return; }
+
+    const closeCollage = e.target.closest('#closeCollageBtn');
+    if (closeCollage){ closeSheet(); return; }
+
+    const dropz = e.target.closest('.drop[data-name]');
+    if (dropz){
+      const input = sheetEl.querySelector('.block-file-input[data-name="'+dropz.dataset.name+'"]');
+      if (input) input.click();
+      return;
+    }
+    const replaceBtn = e.target.closest('.block-replace-btn');
+    if (replaceBtn){
+      dayModalState.editing.add(replaceBtn.dataset.name);
+      renderDaySheetContent(activeDay);
+      return;
+    }
+    const uploadBtn = e.target.closest('.block-upload-btn');
+    if (uploadBtn && !uploadBtn.disabled){
+      submitBlock(activeDay, uploadBtn.dataset.name);
+      return;
+    }
+  });
+  sheetEl.addEventListener('change', e => {
+    const input = e.target.closest('.block-file-input');
+    if (!input) return;
+    const name = input.dataset.name;
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const prev = dayModalState.pendingFiles[name];
+    if (prev && prev.previewUrl) URL.revokeObjectURL(prev.previewUrl);
+    dayModalState.pendingFiles[name] = { file, previewUrl: URL.createObjectURL(file) };
+    renderDaySheetContent(activeDay);
+  });
+
+  async function submitBlock(n, name){
+    const id = pad2(n);
+    const pending = dayModalState.pendingFiles[name];
+    const errEl = sheetEl.querySelector('.form-error[data-name="'+name+'"]');
+    if (!pending){ if (errEl) errEl.textContent = 'Scegli prima una foto.'; return; }
+    const btn = sheetEl.querySelector('.block-upload-btn[data-name="'+name+'"]');
+    if (btn){ btn.disabled = true; btn.textContent = 'Carico…'; }
+    try{
+      const dataUri = await photoToDataUri(pending.file);
+      const {end} = dayBounds(n);
+      const late = Date.now() >= end.getTime();
+      const uploadedAt = new Date().toISOString();
+      await db.collection('giorni').doc(id+'_'+name).set({
+        photo: dataUri,
+        uploadedBy: name,
+        uploadedAt: uploadedAt,
+        late: late
+      });
+      if (!entries[id]) entries[id] = {};
+      entries[id][name] = { photo: dataUri, uploadedBy: name, uploadedAt: uploadedAt, late: late };
+      if (pending.previewUrl) URL.revokeObjectURL(pending.previewUrl);
+      delete dayModalState.pendingFiles[name];
+      dayModalState.editing.delete(name);
+      render();
+      if (activeDay === n) renderDaySheetContent(n);
+    }catch(err){
+      if (errEl) errEl.textContent = friendlyError(err);
+      if (btn){ btn.disabled = false; btn.textContent = 'Carica'; }
+    }
   }
 
   function closeSheet(){
     overlayEl.classList.remove('show');
     sheetEl.innerHTML = '';
     activeDay = null;
+    Object.values(dayModalState.pendingFiles).forEach(p => p.previewUrl && URL.revokeObjectURL(p.previewUrl));
+    dayModalState = { pendingFiles:{}, editing:new Set() };
   }
   overlayEl.addEventListener('click', e => { if (e.target === overlayEl) closeSheet(); });
 
@@ -598,13 +564,23 @@
   }
 
   /* ---------- live sync with Firestore ---------- */
+  // document id convention: "<day>_<name>", e.g. "08_Auri", "08_Febe"
   function subscribe(){
     db.collection('giorni').onSnapshot(snapshot => {
       bannerEl.classList.remove('show');
       const map = {};
-      snapshot.forEach(doc => { map[doc.id] = doc.data(); });
+      snapshot.forEach(doc => {
+        const parts = doc.id.split('_');
+        if (parts.length < 2) return; // ignore docs from an older schema
+        const dayId = parts[0];
+        const name = parts.slice(1).join('_');
+        if (!FAMILY_NAMES.includes(name)) return;
+        if (!map[dayId]) map[dayId] = {};
+        map[dayId][name] = doc.data();
+      });
       entries = map;
       render();
+      if (activeDay) renderDaySheetContent(activeDay);
     }, err => {
       console.error(err);
       bannerEl.classList.add('show');
@@ -649,8 +625,9 @@
       img.src = url;
     });
   }
-  async function drawCell(ctx,x,y,w,h,n,entry){
+  async function drawCell(ctx,x,y,w,h,n,dayEntry){
     const temi = TEMI[n-1];
+    dayEntry = dayEntry || {};
     ctx.save();
     ctx.shadowColor = 'rgba(44,36,32,0.18)';
     ctx.shadowBlur = 18;
@@ -661,40 +638,57 @@
     ctx.restore();
 
     const pad = 18;
-    const photoH = h - 110;
-    const photoW = w - pad*2;
-    const photoX = x+pad, photoY = y+pad;
+    const nameLabelH = 22;
+    const photoH = h - 110 - nameLabelH;
+    const totalPhotoW = w - pad*2;
+    const innerGap = 10;
+    const count = FAMILY_NAMES.length;
+    const subW = (totalPhotoW - innerGap*(count-1)) / count;
+    const photoY = y+pad;
 
-    let drew = false;
-    const src = safeImgSrc(entry && entry.photo);
-    if (src){
-      try{
-        const img = await loadImageEl(src);
+    for (let i=0;i<count;i++){
+      const name = FAMILY_NAMES[i];
+      const subX = x + pad + i*(subW+innerGap);
+      const entry = dayEntry[name];
+      let drew = false;
+      const src = safeImgSrc(entry && entry.photo);
+      if (src){
+        try{
+          const img = await loadImageEl(src);
+          ctx.save();
+          roundRect(ctx,subX,photoY,subW,photoH,4);
+          ctx.clip();
+          drawCover(ctx,img,subX,photoY,subW,photoH);
+          ctx.restore();
+          drew = true;
+        }catch(e){ drew = false; }
+      }
+      if (!drew){
         ctx.save();
-        roundRect(ctx,photoX,photoY,photoW,photoH,4);
-        ctx.clip();
-        drawCover(ctx,img,photoX,photoY,photoW,photoH);
+        ctx.strokeStyle = '#e3d7c0';
+        ctx.setLineDash([6,6]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(subX,photoY,subW,photoH);
         ctx.restore();
-        drew = true;
-      }catch(e){ drew = false; }
-    }
-    if (!drew){
-      ctx.save();
-      ctx.strokeStyle = '#e3d7c0';
-      ctx.setLineDash([6,6]);
-      ctx.lineWidth = 2;
-      ctx.strokeRect(photoX,photoY,photoW,photoH);
-      ctx.fillStyle = '#b7ab97';
-      ctx.font = "600 20px 'Source Sans 3', sans-serif";
+      }
+      if (entry && entry.late){
+        ctx.save();
+        ctx.fillStyle = '#9c2f3a';
+        ctx.font = "700 11px 'Source Sans 3', sans-serif";
+        ctx.textAlign = 'right';
+        ctx.fillText('IN RITARDO', subX+subW-6, photoY+16);
+        ctx.restore();
+      }
+      ctx.fillStyle = '#2c241f';
+      ctx.font = "700 15px 'Source Sans 3', sans-serif";
       ctx.textAlign = 'center';
-      ctx.fillText('Giorno '+n, photoX+photoW/2, photoY+photoH/2);
-      ctx.restore();
+      ctx.fillText(name, subX+subW/2, photoY+photoH+17);
     }
 
     ctx.fillStyle = '#2c241f';
-    ctx.font = "600 25px 'Caveat', cursive";
+    ctx.font = "600 23px 'Caveat', cursive";
     ctx.textAlign = 'center';
-    wrapText(ctx, temi, x+w/2, photoY+photoH+34, w-pad*2, 27);
+    wrapText(ctx, temi, x+w/2, photoY+photoH+nameLabelH+28, w-pad*2, 25);
 
     ctx.fillStyle = '#9c2f3a';
     ctx.beginPath();
@@ -704,17 +698,10 @@
     ctx.font = "700 18px 'Source Sans 3', sans-serif";
     ctx.textAlign = 'center';
     ctx.fillText(String(n), x+30, y+36);
-
-    if (entry && entry.late){
-      ctx.fillStyle = '#bd8f3f';
-      ctx.font = "700 13px 'Source Sans 3', sans-serif";
-      ctx.textAlign = 'right';
-      ctx.fillText('IN RITARDO', x+w-14, y+24);
-    }
   }
   async function buildCollageCanvas(){
     await (document.fonts && document.fonts.ready);
-    const cols=4, cellW=380, cellH=470, gap=22, margin=46, titleH=140;
+    const cols=4, cellW=380, cellH=490, gap=22, margin=46, titleH=140;
     const rows = Math.ceil(TOTAL_DAYS/cols);
     const width = margin*2 + cols*cellW + (cols-1)*gap;
     const height = titleH + margin*2 + rows*cellH + (rows-1)*gap;
@@ -773,12 +760,11 @@
       '<div class="collage-preview"><img id="collageImg" alt="Anteprima del collage completo"></div>'+
       '<p class="form-error" id="collageError"></p>'+
       '<div class="sheet-actions">'+
-        '<button class="btn btn-ghost" id="closeCollageBtn">Chiudi</button>'+
-        '<button class="btn btn-primary" id="downloadCollageBtn">Scarica immagine</button>'+
+        '<button type="button" class="btn btn-ghost" id="closeCollageBtn">Chiudi</button>'+
+        '<button type="button" class="btn btn-primary" id="downloadCollageBtn">Scarica immagine</button>'+
       '</div>';
     document.getElementById('collageImg').src = dataUrl;
     overlayEl.classList.add('show');
-    document.getElementById('closeCollageBtn').addEventListener('click', closeSheet);
     const downloadBtn = document.getElementById('downloadCollageBtn');
     const errEl = document.getElementById('collageError');
     if (!blob){
