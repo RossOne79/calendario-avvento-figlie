@@ -650,16 +650,17 @@
     ctx.restore();
 
     const pad = 18;
-    const photoH = h - 110; // whole polaroid block per child, caption included
     const totalPhotoW = w - pad*2;
     const innerGap = 14;
     const count = FAMILY_NAMES.length;
     const subW = (totalPhotoW - innerGap*(count-1)) / count;
     const photoY = y+pad;
 
+    // the photo itself is always square, matching the square crop shown on the upload page
     const framePad = 10, captionH = 28;
     const innerW = subW - framePad*2;
-    const innerH = photoH - framePad - captionH;
+    const innerH = innerW;
+    const photoH = framePad + innerH + captionH; // whole polaroid block per child, caption included
 
     for (let i=0;i<count;i++){
       const name = FAMILY_NAMES[i];
@@ -728,7 +729,7 @@
   }
   async function buildCollageCanvas(){
     await (document.fonts && document.fonts.ready);
-    const cols=4, cellW=380, cellH=490, gap=22, margin=46, titleH=140;
+    const cols=4, cellW=380, cellH=320, gap=22, margin=46, titleH=140;
     const rows = Math.ceil(TOTAL_DAYS/cols);
     const width = margin*2 + cols*cellW + (cols-1)*gap;
     const height = titleH + margin*2 + rows*cellH + (rows-1)*gap;
