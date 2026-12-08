@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario dell'Avvento Fotografico</title>
+<meta name="description" content="Calendario dell'avvento fotografico per famiglia: 24 caselle, una per ogni giorno di dicembre, con un tema da fotografare. Le foto appaiono in una cornice stile polaroid.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,500&family=Caveat:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6efe1;
+    --surface:#fffdf8;
+    --ink:#2c241f;
+    --muted:#8d8072;
+    --pine:#1f4d3c;
+    --berry:#9c2f3a;
+    --gold:#bd8f3f;
+    --line:#e3d7c0;
+    color-scheme: light;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 10% 0%, #fffaf0 0%, transparent 45%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Source Sans 3',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,.display{font-family:'Fraunces',serif}
+  .hand{font-family:'Caveat',cursive}
+  button{font-family:inherit}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===================== HEADER ===================== -->
+<style>
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 20px 60px}
+  .head{text-align:center;margin-bottom:22px}
+  .head .eyebrow{color:var(--berry);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+  .head h1{font-size:clamp(28px,5vw,42px);margin:6px 0 8px;color:var(--pine)}
+  .head p{color:var(--muted);max-width:560px;margin:0 auto;font-size:15px;line-height:1.5}
+  .progress-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px}
+  .progress-track{width:220px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--pine),var(--gold));border-radius:99px;transition:width .4s ease}
+  .progress-label{font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}
+  .banner{
+    display:none;margin:18px auto 0;max-width:640px;background:#fff3e0;border:1px solid #e8c988;
+    color:#6b4b14;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.5;text-align:left;
+  }
+  .banner.show{display:block}
+  .export-row{display:flex;justify-content:center;margin-top:18px}
+  .btn{
+    appearance:none;border:none;cursor:pointer;border-radius:10px;font-weight:600;font-size:14px;
+    padding:11px 20px;transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn:disabled:active{transform:none}
+  .btn-primary{background:var(--pine);color:#f4f8f6}
+  .btn-primary:hover{box-shadow:0 6px 16px rgba(31,77,60,.3)}
+  .btn-ghost{background:transparent;color:var(--pine);border:1.5px solid var(--pine)}
+  .btn-berry{background:var(--berry);color:#fff5ee}
+</style>
+<div class="wrap">
+  <header class="head">
+    <div class="eyebrow">Calendario dell'avvento</div>
+    <h1 class="display">24 scatti, un giorno alla volta</h1>
+    <p>Ogni giorno si sblocca la sua casella con un tema da fotografare. Carica la foto entro mezzanotte: se arrivi più tardi puoi recuperare comunque, verrà segnata “in ritardo”.</p>
+    <div class="progress-row">
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="progress-label" id="progressLabel">0 / 24 giorni</div>
+    </div>
+    <div class="banner" id="permBanner">
+      Non riesco a collegarmi al database: controlla la connessione e ricarica la pagina.
+    </div>
+    <div class="export-row">
+      <button class="btn btn-primary" id="exportBtn">Vedi il collage finale</button>
+    </div>
+  </header>
+
+<!-- ===================== GRID ===================== -->
+<style>
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:16px;
+    margin-top:28px;
+  }
+  .card{
+    position:relative;
+    border-radius:12px;
+    min-height:190px;
+    display:flex;flex-direction:column;
+    cursor:pointer;
+    outline:none;
+  }
+  .card:focus-visible{box-shadow:0 0 0 3px var(--gold)}
+
+  /* locked */
+  .card.locked{
+    background:repeating-linear-gradient(135deg, #efe6d4, #efe6d4 10px, #e9ded0 10px, #e9ded0 20px);
+    border:1.5px dashed var(--line);
+    color:var(--muted);
+    align-items:center;justify-content:center;text-align:center;padding:14px;
+    cursor:default;
+  }
+  .card.locked .lock-num{font-family:'Fraunces',serif;font-size:26px;color:#b7ab97}
+  .card.locked .lock-date{font-size:12px;margin-top:6px;font-weight:600}
+
+  /* open, empty */
+  .card.open{
+    background:var(--surface);
+    border:2px dashed var(--gold);
+    align-items:center;justify-content:center;text-align:center;padding:14px;
+  }
+  .card.open:hover{background:#fffaf0}
+  .card.open .open-num{
+    width:30px;height:30px;border-radius:50%;background:var(--berry);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;
+    position:absolute;top:10px;left:10px;
+  }
+  .card.open .plus{font-size:28px;color:var(--gold);font-weight:300;line-height:1}
+  .card.open .theme{font-size:13px;color:var(--ink);font-weight:600;margin-top:6px}
+  .card.open.catchup{border-color:var(--berry)}
+  .card.open .hint{font-size:11px;color:var(--muted);margin-top:4px}
+
+  /* filled: polaroid */
+  .card.filled{
+    background:#fff;
+    padding:10px 10px 0;
+    box-shadow:0 8px 18px rgba(44,36,32,.16);
+    transform:rotate(var(--tilt,0deg));
+    transition:transform .2s ease, box-shadow .2s ease;
+  }
+  .card.filled:hover{transform:rotate(0deg) scale(1.03);box-shadow:0 12px 24px rgba(44,36,32,.22);z-index:2}
+  .card.filled .photo-box{
+    position:relative;flex:1;border-radius:4px;overflow:hidden;background:#ece3d2;min-height:110px;
+  }
+  .card.filled .photo-box img{width:100%;height:100%;object-fit:cover;display:block}
+  .card.filled .badge-num{
+    position:absolute;top:6px;left:6px;background:rgba(44,36,32,.75);color:#fff;
+    font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;
+  }
+  .card.filled .badge-late{
+    position:absolute;top:6px;right:6px;background:var(--berry);color:#fff;
+    font-size:10px;font-weight:700;border-radius:99px;padding:2px 7px;letter-spacing:.03em;
+  }
+  .card.filled .strip{padding:10px 4px 14px;text-align:center}
+  .card.filled .strip .theme{font-family:'Caveat',cursive;font-size:19px;line-height:1.1;color:var(--ink)}
+  .card.filled .strip .who{font-size:10px;color:var(--muted);margin-top:2px}
+</style>
+
+  <div class="grid" id="grid" aria-live="polite"></div>
+</div>
+
+<!-- ===================== UPLOAD MODAL ===================== -->
+<style>
+  .overlay{
+    position:fixed;inset:0;background:rgba(32,26,20,.55);display:none;
+    align-items:flex-end;justify-content:center;z-index:50;padding:0;
+  }
+  .overlay.show{display:flex}
+  @media (min-width:640px){ .overlay{align-items:center} }
+  .sheet{
+    background:var(--surface);width:100%;max-width:440px;border-radius:18px 18px 0 0;
+    padding:22px 20px 26px;max-height:90vh;overflow-y:auto;
+  }
+  @media (min-width:640px){ .sheet{border-radius:18px} }
+  .sheet.wide{max-width:640px}
+  .collage-preview{
+    max-height:55vh;overflow:auto;border-radius:10px;background:#efe6d4;
+    border:1px solid var(--line);
+  }
+  .collage-preview img{width:100%;display:block}
+  .sheet h2{margin:0 0 4px;font-size:22px;color:var(--pine)}
+  .sheet .sheet-theme{font-family:'Caveat',cursive;font-size:20px;color:var(--berry);margin:0 0 16px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--ink)}
+  .field input[type=text]{
+    width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);font-size:15px;background:#fff;
+  }
+  .field input[type=text]:focus{outline:2px solid var(--gold)}
+  .drop{
+    border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;cursor:pointer;background:#fdfaf3;
+  }
+  .drop.has-preview{padding:0;border-style:solid;overflow:hidden}
+  .drop img{width:100%;max-height:260px;object-fit:contain;display:block;background:#efe6d4}
+  .drop .drop-label{font-size:13px;color:var(--muted)}
+  .form-error{color:var(--berry);font-size:13px;margin:8px 0 0;min-height:16px}
+  .sheet-actions{display:flex;gap:10px;margin-top:18px}
+  .sheet-actions .btn{flex:1}
+  .view-photo{width:100%;border-radius:10px;max-height:50vh;object-fit:contain;background:#efe6d4}
+  .view-meta{font-size:13px;color:var(--muted);margin:10px 0 0}
+  .name-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    appearance:none;border:1.5px solid var(--line);background:#fff;color:var(--ink);
+    padding:9px 16px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer;
+  }
+  .chip.active{background:var(--pine);border-color:var(--pine);color:#f4f8f6}
+  .chip-ghost{background:transparent;border-style:dashed;color:var(--muted)}
+  .preview-label{font-size:12px;color:var(--muted);text-align:center;margin:16px 0 8px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+  .mini-card{
+    background:#fff;padding:10px 10px 14px;border-radius:4px;
+    box-shadow:0 8px 18px rgba(44,36,32,.16);max-width:220px;margin:0 auto;
+  }
+  .mini-photo{
+    position:relative;border-radius:4px;overflow:hidden;background:#ece3d2;aspect-ratio:1/1;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .mini-photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .mini-placeholder{font-size:12px;color:var(--muted);text-align:center;padding:0 10px}
+  .mini-strip{text-align:center;font-size:18px;color:var(--ink);padding-top:8px}
+</style>
+<div class="overlay" id="overlay">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<!-- Firebase (compat SDK: simple global `firebase` namespace, no bundler needed) -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Firebase ---------- */
+  const firebaseConfig = {
+    apiKey: "AIzaSyC0d5wD8Ip5_MPcYRaa-7Eh0xNE3SMs4tk",
+    authDomain: "avvento2026-c8005.firebaseapp.com",
+    projectId: "avvento2026-c8005",
+    storageBucket: "avvento2026-c8005.firebasestorage.app",
+    messagingSenderId: "854154356487",
+    appId: "1:854154356487:web:3a10e9707e89d28d6c07a2"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  /* ---------- content: the 24 daily themes, in order ---------- */
+  const TEMI = [
+    "Qualcosa per cui essere grata",
+    "Qualcosa che ti fa pensare al Natale",
+    "Una bevanda calda",
+    "Il tuo angolo cozy",
+    "Luci natalizie",
+    "Qualcosa di rosso",
+    "Il cielo d'inverno",
+    "Un ricordo che scalda il cuore",
+    "Qualcosa che profuma di Natale",
+    "Il tuo maglione preferito",
+    "Un piccolo gesto d'amore",
+    "Qualcosa fatto a mano",
+    "Il tuo dolce delle feste",
+    "Un momento di relax",
+    "Qualcosa che ti fa sorridere",
+    "Un regalo",
+    "La tua colazione d'inverno",
+    "Un paesaggio invernale",
+    "Una tradizione di famiglia",
+    "Qualcosa che scintilla",
+    "Un gesto di gentilezza",
+    "Un desiderio per l'anno nuovo",
+    "Un momento con un'amica",
+    "La magia del Natale"
+  ];
+  const MESI = ["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
+  const YEAR = new Date().getFullYear();
+  const START_DAY = 8; // si parte da oggi: i giorni precedenti restano nascosti
+  const TOTAL_DAYS = 24 - START_DAY + 1;
+
+  const pad2 = n => String(n).padStart(2,'0');
+  function dayBounds(n){
+    const start = new Date(YEAR,11,n,0,0,0,0);
+    const end   = new Date(YEAR,11,n+1,0,0,0,0);
+    return {start,end};
+  }
+  function fmtDate(d){ return d.getDate()+" "+MESI[d.getMonth()]; }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function safeImgSrc(photo){
+    if (typeof photo !== 'string') return '';
+    if (photo.startsWith('data:image/')) return photo;
+    return '';
+  }
+
+  /* deterministic small tilt per day, purely decorative */
+  function tiltFor(n){
+    const seq=[-3,2,-2,3,-1.5,1.5];
+    return seq[n % seq.length];
+  }
+
+  /* ---------- state ---------- */
+  let entries = {};     // { "01": {photo,uploadedBy,uploadedAt,late}, ... }
+  let activeDay = null;
+
+  const gridEl = document.getElementById('grid');
+  const overlayEl = document.getElementById('overlay');
+  const sheetEl = document.getElementById('sheet');
+  const bannerEl = document.getElementById('permBanner');
+  const progressFill = document.getElementById('progressFill');
+  const progressLabel = document.getElementById('progressLabel');
+
+  /* ---------- rendering the grid ---------- */
+  function render(){
+    const now = new Date();
+    let filledCount = 0;
+    const frag = document.createDocumentFragment();
+
+    for(let n=START_DAY;n<=24;n++){
+      const id = pad2(n);
+      const entry = entries[id];
+      const temi = TEMI[n-1];
+      const {start} = dayBounds(n);
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.tabIndex = 0;
+      card.dataset.day = n;
+
+      if (entry){
+        filledCount++;
+        card.classList.add('filled');
+        card.style.setProperty('--tilt', tiltFor(n)+'deg');
+
+        const photoBox = document.createElement('div');
+        photoBox.className = 'photo-box';
+        const src = safeImgSrc(entry.photo);
+        if (src){
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = "Foto giorno "+n+": "+temi;
+          photoBox.appendChild(img);
+        }
+        const badgeNum = document.createElement('span');
+        badgeNum.className = 'badge-num';
+        badgeNum.textContent = n;
+        photoBox.appendChild(badgeNum);
+        if (entry.late){
+          const badgeLate = document.createElement('span');
+          badgeLate.className = 'badge-late';
+          badgeLate.textContent = 'IN RITARDO';
+          photoBox.appendChild(badgeLate);
+        }
+        card.appendChild(photoBox);
+
+        const strip = document.createElement('div');
+        strip.className = 'strip';
+        const themeEl = document.createElement('div');
+        themeEl.className = 'theme';
+        themeEl.textContent = temi;
+        strip.appendChild(themeEl);
+        const whoEl = document.createElement('div');
+        whoEl.className = 'who';
+        whoEl.textContent = entry.uploadedBy ? ('da '+entry.uploadedBy) : '';
+        strip.appendChild(whoEl);
+        card.appendChild(strip);
+
+      } else if (now < start){
+        card.classList.add('locked');
+        const giorni = Math.ceil((start-now)/86400000);
+        const numEl = document.createElement('div');
+        numEl.className = 'lock-num display';
+        numEl.textContent = n;
+        card.appendChild(numEl);
+        const dateEl = document.createElement('div');
+        dateEl.className = 'lock-date';
+        dateEl.textContent = 'dal '+fmtDate(start)+(giorni>0?(' · tra '+giorni+'g'):'');
+        card.appendChild(dateEl);
+
+      } else {
+        card.classList.add('open');
+        if (now.getTime() >= dayBounds(n).end.getTime()) card.classList.add('catchup');
+        const numEl = document.createElement('div');
+        numEl.className = 'open-num';
+        numEl.textContent = n;
+        card.appendChild(numEl);
+        const plus = document.createElement('div');
+        plus.className = 'plus';
+        plus.textContent = '+';
+        card.appendChild(plus);
+        const themeEl = document.createElement('div');
+        themeEl.className = 'theme';
+        themeEl.textContent = temi;
+        card.appendChild(themeEl);
+        const hint = document.createElement('div');
+        hint.className = 'hint';
+        hint.textContent = card.classList.contains('catchup') ? 'in ritardo, ma si può recuperare' : 'carica entro mezzanotte';
+        card.appendChild(hint);
+      }
+
+      frag.appendChild(card);
+    }
+    gridEl.innerHTML = '';
+    gridEl.appendChild(frag);
+
+    const pct = Math.round(filledCount/TOTAL_DAYS*100);
+    progressFill.style.width = pct+'%';
+    progressLabel.textContent = filledCount+' / '+TOTAL_DAYS+' giorni';
+  }
+
+  gridEl.addEventListener('click', e => {
+    const card = e.target.closest('.card');
+    if (!card) return;
+    const n = Number(card.dataset.day);
+    const id = pad2(n);
+    if (card.classList.contains('locked')){
+      flashLocked(card);
+      return;
+    }
+    if (entries[id]) openViewSheet(n);
+    else openUploadSheet(n);
+  });
+  gridEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      e.target.closest('.card') && e.target.closest('.card').click();
+    }
+  });
+  function flashLocked(card){
+    card.animate(
+      [{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],
+      {duration:260}
+    );
+  }
+
+  /* ---------- upload sheet ---------- */
+  const FAMILY_NAMES = ['Auri','Febe'];
+
+  function openUploadSheet(n){
+    activeDay = n;
+    const id = pad2(n);
+    const temi = TEMI[n-1];
+    const savedName = localStorage.getItem('avvento_nome') || '';
+    const savedIsFamily = FAMILY_NAMES.includes(savedName);
+
+    const chipsHtml = FAMILY_NAMES.map(name =>
+      '<button type="button" class="chip'+(savedName===name?' active':'')+'" data-name="'+escapeHtml(name)+'">'+escapeHtml(name)+'</button>'
+    ).join('') + '<button type="button" class="chip chip-ghost'+(savedName && !savedIsFamily?' active':'')+'" id="otherNameBtn">Altro nome</button>';
+
+    sheetEl.className = 'sheet';
+    sheetEl.innerHTML =
+      '<h2>Giorno '+n+'</h2>'+
+      '<p class="sheet-theme">'+escapeHtml(temi)+'</p>'+
+      '<div class="field"><label>Chi carica la foto?</label>'+
+      '<div class="name-chips" id="nameChips">'+chipsHtml+'</div>'+
+      '<input type="text" id="nameInput" placeholder="Scrivi il nome" '+
+        'style="display:'+(!savedName || savedIsFamily ? 'none':'block')+';margin-top:8px" value="'+escapeHtml(savedIsFamily?'':savedName)+'"></div>'+
+      '<div class="field"><label>Foto del giorno</label>'+
+      '<div class="drop" id="dropZone"><span class="drop-label">Tocca per scegliere una foto dalla galleria</span></div>'+
+      '<input type="file" accept="image/*" id="fileInput" style="display:none"></div>'+
+      '<div class="preview-label" id="previewLabel" style="display:none">Così apparirà nel calendario</div>'+
+      '<div class="mini-card" id="previewCard" style="display:none">'+
+        '<div class="mini-photo" id="previewPhoto"></div>'+
+        '<div class="mini-strip hand">'+escapeHtml(temi)+'</div>'+
+      '</div>'+
+      '<p class="form-error" id="formError"></p>'+
+      '<div class="sheet-actions">'+
+        '<button class="btn btn-ghost" id="cancelBtn">Annulla</button>'+
+        '<button class="btn btn-primary" id="submitBtn">Carica</button>'+
+      '</div>';
+    overlayEl.classList.add('show');
+
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const errorEl = document.getElementById('formError');
+    const nameInput = document.getElementById('nameInput');
+    const otherNameBtn = document.getElementById('otherNameBtn');
+    const chipsEl = document.getElementById('nameChips');
+    const previewCard = document.getElementById('previewCard');
+    const previewPhoto = document.getElementById('previewPhoto');
+    const previewLabel = document.getElementById('previewLabel');
+    let chosenFile = null;
+    let chosenName = savedIsFamily ? savedName : '';
+
+    chipsEl.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        chipsEl.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (btn === otherNameBtn){
+          nameInput.style.display = 'block';
+          chosenName = '';
+          nameInput.focus();
+        } else {
+          nameInput.style.display = 'none';
+          chosenName = btn.dataset.name;
+        }
+      });
+    });
+    nameInput.addEventListener('input', () => { chosenName = nameInput.value.trim(); });
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files[0];
+      if (!f) return;
+      chosenFile = f;
+      const url = URL.createObjectURL(f);
+      dropZone.classList.add('has-preview');
+      dropZone.innerHTML = '<img src="'+url+'" alt="Anteprima">';
+      previewPhoto.innerHTML = '<img src="'+url+'" alt="Anteprima nella cornice">';
+      previewCard.style.display = 'block';
+      previewLabel.style.display = 'block';
+    });
+    cancelBtn.addEventListener('click', closeSheet);
+    submitBtn.addEventListener('click', async () => {
+      errorEl.textContent = '';
+      const nameVal = (nameInput.style.display !== 'none' ? nameInput.value.trim() : chosenName);
+      if (!chosenFile){ errorEl.textContent = 'Scegli prima una foto.'; return; }
+      submitBtn.disabled = true; submitBtn.textContent = 'Carico…';
+      try{
+        if (nameVal) localStorage.setItem('avvento_nome', nameVal);
+        const dataUri = await photoToDataUri(chosenFile);
+        const {end} = dayBounds(n);
+        const late = Date.now() >= end.getTime();
+        await db.collection('giorni').doc(id).set({
+          photo: dataUri,
+          uploadedBy: nameVal || 'Qualcuno di famiglia',
+          uploadedAt: new Date().toISOString(),
+          late: late
+        });
+        closeSheet();
+      }catch(err){
+        errorEl.textContent = friendlyError(err);
+        submitBtn.disabled = false; submitBtn.textContent = 'Carica';
+      }
+    });
+  }
+
+  function openViewSheet(n){
+    activeDay = n;
+    const id = pad2(n);
+    const entry = entries[id];
+    const temi = TEMI[n-1];
+    const src = safeImgSrc(entry.photo);
+    sheetEl.className = 'sheet';
+    sheetEl.innerHTML =
+      '<h2>Giorno '+n+'</h2>'+
+      '<p class="sheet-theme">'+escapeHtml(temi)+'</p>'+
+      (src ? '<img class="view-photo" src="'+src+'" alt="Foto giorno '+n+'">' : '') +
+      '<p class="view-meta">Caricata da '+escapeHtml(entry.uploadedBy||'?')+(entry.late?' · in ritardo':'')+'</p>'+
+      '<div class="sheet-actions">'+
+        '<button class="btn btn-ghost" id="closeBtn">Chiudi</button>'+
+        '<button class="btn btn-berry" id="replaceBtn">Sostituisci foto</button>'+
+      '</div>';
+    overlayEl.classList.add('show');
+    document.getElementById('closeBtn').addEventListener('click', closeSheet);
+    document.getElementById('replaceBtn').addEventListener('click', () => openUploadSheet(n));
+  }
+
+  function closeSheet(){
+    overlayEl.classList.remove('show');
+    sheetEl.innerHTML = '';
+    activeDay = null;
+  }
+  overlayEl.addEventListener('click', e => { if (e.target === overlayEl) closeSheet(); });
+
+  function friendlyError(err){
+    console.error(err);
+    return 'Qualcosa è andato storto, riprova tra poco.';
+  }
+
+  /* ---------- image resize + base64 before upload (stored directly in Firestore, no Storage needed) ---------- */
+  function loadImageFromFile(file){
+    return new Promise((resolve,reject)=>{
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => resolve({img,url});
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+  async function photoToDataUri(file){
+    const {img,url} = await loadImageFromFile(file);
+    let maxDim = 1280, quality = 0.75, dataUri = '';
+    for (let attempt=0; attempt<6; attempt++){
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (Math.max(w,h) > maxDim){
+        const scale = maxDim/Math.max(w,h);
+        w = Math.round(w*scale); h = Math.round(h*scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      dataUri = canvas.toDataURL('image/jpeg', quality);
+      if (dataUri.length < 700000) break;
+      maxDim = Math.round(maxDim*0.8);
+      quality = Math.max(0.4, quality-0.12);
+    }
+    URL.revokeObjectURL(url);
+    return dataUri;
+  }
+
+  /* ---------- live sync with Firestore ---------- */
+  function subscribe(){
+    db.collection('giorni').onSnapshot(snapshot => {
+      bannerEl.classList.remove('show');
+      const map = {};
+      snapshot.forEach(doc => { map[doc.id] = doc.data(); });
+      entries = map;
+      render();
+    }, err => {
+      console.error(err);
+      bannerEl.classList.add('show');
+      render();
+    });
+  }
+
+  /* ---------- export collage ---------- */
+  function roundRect(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+  function drawCover(ctx,img,x,y,w,h){
+    const ir = img.width/img.height, r = w/h;
+    let sx,sy,sw,sh;
+    if (ir > r){ sh = img.height; sw = sh*r; sx = (img.width-sw)/2; sy = 0; }
+    else { sw = img.width; sh = sw/r; sx = 0; sy = (img.height-sh)/2; }
+    ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);
+  }
+  function wrapText(ctx,text,cx,y,maxWidth,lineHeight){
+    const words = text.split(' ');
+    let line = '', lines = [];
+    for (const w of words){
+      const test = line + w + ' ';
+      if (ctx.measureText(test).width > maxWidth && line){ lines.push(line); line = w+' '; }
+      else line = test;
+    }
+    lines.push(line);
+    lines.forEach((l,i)=> ctx.fillText(l.trim(), cx, y+i*lineHeight));
+    return lines.length;
+  }
+  function loadImageEl(url){
+    return new Promise((resolve,reject)=>{
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+  async function drawCell(ctx,x,y,w,h,n,entry){
+    const temi = TEMI[n-1];
+    ctx.save();
+    ctx.shadowColor = 'rgba(44,36,32,0.18)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = '#fffdf8';
+    roundRect(ctx,x,y,w,h,10);
+    ctx.fill();
+    ctx.restore();
+
+    const pad = 18;
+    const photoH = h - 110;
+    const photoW = w - pad*2;
+    const photoX = x+pad, photoY = y+pad;
+
+    let drew = false;
+    const src = safeImgSrc(entry && entry.photo);
+    if (src){
+      try{
+        const img = await loadImageEl(src);
+        ctx.save();
+        roundRect(ctx,photoX,photoY,photoW,photoH,4);
+        ctx.clip();
+        drawCover(ctx,img,photoX,photoY,photoW,photoH);
+        ctx.restore();
+        drew = true;
+      }catch(e){ drew = false; }
+    }
+    if (!drew){
+      ctx.save();
+      ctx.strokeStyle = '#e3d7c0';
+      ctx.setLineDash([6,6]);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(photoX,photoY,photoW,photoH);
+      ctx.fillStyle = '#b7ab97';
+      ctx.font = "600 20px 'Source Sans 3', sans-serif";
+      ctx.textAlign = 'center';
+      ctx.fillText('Giorno '+n, photoX+photoW/2, photoY+photoH/2);
+      ctx.restore();
+    }
+
+    ctx.fillStyle = '#2c241f';
+    ctx.font = "600 25px 'Caveat', cursive";
+    ctx.textAlign = 'center';
+    wrapText(ctx, temi, x+w/2, photoY+photoH+34, w-pad*2, 27);
+
+    ctx.fillStyle = '#9c2f3a';
+    ctx.beginPath();
+    ctx.arc(x+30,y+30,20,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = "700 18px 'Source Sans 3', sans-serif";
+    ctx.textAlign = 'center';
+    ctx.fillText(String(n), x+30, y+36);
+
+    if (entry && entry.late){
+      ctx.fillStyle = '#bd8f3f';
+      ctx.font = "700 13px 'Source Sans 3', sans-serif";
+      ctx.textAlign = 'right';
+      ctx.fillText('IN RITARDO', x+w-14, y+24);
+    }
+  }
+  async function buildCollageCanvas(){
+    await (document.fonts && document.fonts.ready);
+    const cols=4, cellW=380, cellH=470, gap=22, margin=46, titleH=140;
+    const rows = Math.ceil(TOTAL_DAYS/cols);
+    const width = margin*2 + cols*cellW + (cols-1)*gap;
+    const height = titleH + margin*2 + rows*cellH + (rows-1)*gap;
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#f6efe1';
+    ctx.fillRect(0,0,width,height);
+    ctx.fillStyle = '#1f4d3c';
+    ctx.textAlign = 'center';
+    ctx.font = "700 54px Fraunces, serif";
+    ctx.fillText("Calendario dell'Avvento "+YEAR, width/2, titleH/2+18);
+
+    for (let idx=0; idx<TOTAL_DAYS; idx++){
+      const n = START_DAY+idx;
+      const col=idx%cols, row=Math.floor(idx/cols);
+      const x = margin + col*(cellW+gap);
+      const y = titleH + margin + row*(cellH+gap);
+      await drawCell(ctx,x,y,cellW,cellH,n,entries[pad2(n)]);
+    }
+    return canvas;
+  }
+
+  function downloadBlob(blob, filename){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 2000);
+  }
+
+  async function exportCalendar(){
+    const exportBtn = document.getElementById('exportBtn');
+    const originalLabel = exportBtn.textContent;
+    exportBtn.disabled = true; exportBtn.textContent = 'Preparo l’anteprima…';
+    try{
+      const canvas = await buildCollageCanvas();
+      let blob = null;
+      try{
+        blob = await new Promise((res,rej)=> canvas.toBlob(b => b?res(b):rej(new Error('EMPTY')), 'image/png'));
+      }catch(e){ blob = null; }
+      showCollagePreview(canvas, blob);
+    } finally {
+      exportBtn.disabled = false; exportBtn.textContent = originalLabel;
+    }
+  }
+
+  function showCollagePreview(canvas, blob){
+    const dataUrl = canvas.toDataURL('image/png');
+    sheetEl.className = 'sheet wide';
+    sheetEl.innerHTML =
+      '<h2>Il tuo calendario</h2>'+
+      '<p class="sheet-theme">Così viene il collage finale, con i giorni ancora vuoti segnati</p>'+
+      '<div class="collage-preview"><img id="collageImg" alt="Anteprima del collage completo"></div>'+
+      '<p class="form-error" id="collageError"></p>'+
+      '<div class="sheet-actions">'+
+        '<button class="btn btn-ghost" id="closeCollageBtn">Chiudi</button>'+
+        '<button class="btn btn-primary" id="downloadCollageBtn">Scarica immagine</button>'+
+      '</div>';
+    document.getElementById('collageImg').src = dataUrl;
+    overlayEl.classList.add('show');
+    document.getElementById('closeCollageBtn').addEventListener('click', closeSheet);
+    const downloadBtn = document.getElementById('downloadCollageBtn');
+    const errEl = document.getElementById('collageError');
+    if (!blob){
+      downloadBtn.disabled = true;
+      errEl.textContent = 'Il browser non riesce a generare il file: puoi comunque fare uno screenshot di questa anteprima.';
+    } else {
+      downloadBtn.addEventListener('click', () => {
+        downloadBlob(blob, 'calendario-avvento-'+YEAR+'.png');
+      });
+    }
+  }
+  document.getElementById('exportBtn').addEventListener('click', exportCalendar);
+
+  /* ---------- go ---------- */
+  render();
+  subscribe();
+})();
+</script>
+</body>
+</html>
