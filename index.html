@@ -55,7 +55,21 @@
     color:#6b4b14;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.5;text-align:left;
   }
   .banner.show{display:block}
-  .export-row{display:flex;justify-content:center;margin-top:18px}
+  .export-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+  #printArea{display:none}
+  @media print{
+    @page{ margin:12mm; }
+    body > *:not(#printArea){ display:none !important; }
+    #printArea{ display:block !important; }
+    .print-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
+    .print-polaroid{
+      background:#fff;padding:14px 14px 30px;border:1px solid #ddd;border-radius:4px;
+      break-inside:avoid;page-break-inside:avoid;
+    }
+    .print-polaroid img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;border-radius:2px}
+    .print-polaroid .print-cap{text-align:center;margin-top:10px;font-family:'Caveat',cursive;font-size:20px;color:#2c241f}
+    .print-polaroid .print-meta{text-align:center;font-size:11px;color:#777;margin-top:2px}
+  }
   .btn{
     appearance:none;border:none;cursor:pointer;border-radius:10px;font-weight:600;font-size:14px;
     padding:11px 20px;transition:transform .15s ease, box-shadow .15s ease;
@@ -82,6 +96,7 @@
     </div>
     <div class="export-row">
       <button class="btn btn-primary" id="exportBtn">Vedi il collage finale</button>
+      <button class="btn btn-ghost" id="printBtn">Stampa le foto</button>
     </div>
   </header>
 
@@ -201,6 +216,9 @@
 <div class="overlay" id="overlay">
   <div class="sheet" id="sheet"></div>
 </div>
+
+<!-- Print-only view: built and kept in sync in JS, shown only by the @media print rules above -->
+<div id="printArea" aria-hidden="true"></div>
 
 <!-- Firebase (compat SDK: simple global `firebase` namespace, no bundler needed) -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -391,6 +409,42 @@
     const pct = totalSlots ? Math.round(filledCount/totalSlots*100) : 0;
     progressFill.style.width = pct+'%';
     progressLabel.textContent = filledCount+' / '+totalSlots+' foto';
+
+    renderPrintArea();
+  }
+
+  /* ---------- print view: every uploaded photo, always framed like a polaroid ---------- */
+  function renderPrintArea(){
+    const area = document.getElementById('printArea');
+    if (!area) return;
+    const grid = document.createElement('div');
+    grid.className = 'print-grid';
+    for (let n=START_DAY;n<=24;n++){
+      const id = pad2(n);
+      const dayEntry = entries[id] || {};
+      FAMILY_NAMES.forEach(name => {
+        const entry = dayEntry[name];
+        const src = entry ? safeImgSrc(entry.photo) : '';
+        if (!src) return;
+        const card = document.createElement('div');
+        card.className = 'print-polaroid';
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = name+', giorno '+n;
+        card.appendChild(img);
+        const cap = document.createElement('div');
+        cap.className = 'print-cap';
+        cap.textContent = TEMI[n-1];
+        card.appendChild(cap);
+        const meta = document.createElement('div');
+        meta.className = 'print-meta';
+        meta.textContent = 'Giorno '+n+' · '+name+(entry.late ? ' · in ritardo' : '');
+        card.appendChild(meta);
+        grid.appendChild(card);
+      });
+    }
+    area.innerHTML = '';
+    area.appendChild(grid);
   }
 
   gridEl.addEventListener('click', e => {
@@ -805,6 +859,10 @@
     }
   }
   document.getElementById('exportBtn').addEventListener('click', exportCalendar);
+  document.getElementById('printBtn').addEventListener('click', () => {
+    renderPrintArea();
+    window.print();
+  });
 
   /* ---------- go ---------- */
   render();
