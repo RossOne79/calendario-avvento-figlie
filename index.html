@@ -212,6 +212,18 @@
   .drop .drop-label{font-size:13px;color:var(--muted)}
   .day-block .block-upload-btn{width:100%;margin-top:10px}
   .day-block .block-replace-btn{width:100%}
+
+  .print-select-grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px;
+    max-height:50vh;overflow-y:auto;padding:4px;margin-bottom:4px;
+  }
+  .print-select-item{position:relative;cursor:pointer;display:block}
+  .print-select-item input{position:absolute;top:4px;left:4px;z-index:2;width:18px;height:18px}
+  .mini-polaroid{background:#fff;padding:5px 5px 14px;border-radius:5px;box-shadow:0 3px 8px rgba(44,36,32,.15);opacity:.35;transition:opacity .15s ease}
+  .print-select-item:has(input:checked) .mini-polaroid{opacity:1}
+  .mini-polaroid .mp-photo{aspect-ratio:1/1;border-radius:2px;overflow:hidden;background:#ece3d2}
+  .mini-polaroid .mp-photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .mini-polaroid .mp-cap{font-size:10px;text-align:center;padding-top:4px;font-weight:700;color:var(--ink)}
 </style>
 <div class="overlay" id="overlay">
   <div class="sheet" id="sheet"></div>
@@ -300,6 +312,7 @@
   let entries = {};
   let activeDay = null;
   let dayModalState = { pendingFiles:{}, editing:new Set() };
+  let printSelection = new Set(); // keys "n_name" chosen in the print-selection sheet
 
   const gridEl = document.getElementById('grid');
   const overlayEl = document.getElementById('overlay');
@@ -413,12 +426,9 @@
     renderPrintArea();
   }
 
-  /* ---------- print view: every uploaded photo, always framed like a polaroid ---------- */
-  function renderPrintArea(){
-    const area = document.getElementById('printArea');
-    if (!area) return;
-    const grid = document.createElement('div');
-    grid.className = 'print-grid';
+  /* ---------- print view: chosen photos, always framed like a polaroid ---------- */
+  function collectPrintableEntries(){
+    const list = [];
     for (let n=START_DAY;n<=24;n++){
       const id = pad2(n);
       const dayEntry = entries[id] || {};
@@ -426,25 +436,79 @@
         const entry = dayEntry[name];
         const src = entry ? safeImgSrc(entry.photo) : '';
         if (!src) return;
-        const card = document.createElement('div');
-        card.className = 'print-polaroid';
-        const img = document.createElement('img');
-        img.src = src;
-        img.alt = name+', giorno '+n;
-        card.appendChild(img);
-        const cap = document.createElement('div');
-        cap.className = 'print-cap';
-        cap.textContent = TEMI[n-1];
-        card.appendChild(cap);
-        const meta = document.createElement('div');
-        meta.className = 'print-meta';
-        meta.textContent = 'Giorno '+n+' · '+name+(entry.late ? ' · in ritardo' : '');
-        card.appendChild(meta);
-        grid.appendChild(card);
+        list.push({ n, name, src, late: !!entry.late });
       });
     }
+    return list;
+  }
+
+  // selection: optional Set of "n_name" keys to include; omitted = include every uploaded photo
+  function renderPrintArea(selection){
+    const area = document.getElementById('printArea');
+    if (!area) return;
+    const grid = document.createElement('div');
+    grid.className = 'print-grid';
+    collectPrintableEntries().forEach(it => {
+      const key = it.n+'_'+it.name;
+      if (selection && !selection.has(key)) return;
+      const card = document.createElement('div');
+      card.className = 'print-polaroid';
+      const img = document.createElement('img');
+      img.src = it.src;
+      img.alt = it.name+', giorno '+it.n;
+      card.appendChild(img);
+      const cap = document.createElement('div');
+      cap.className = 'print-cap';
+      cap.textContent = TEMI[it.n-1];
+      card.appendChild(cap);
+      const meta = document.createElement('div');
+      meta.className = 'print-meta';
+      meta.textContent = 'Giorno '+it.n+' · '+it.name+(it.late ? ' · in ritardo' : '');
+      card.appendChild(meta);
+      grid.appendChild(card);
+    });
     area.innerHTML = '';
     area.appendChild(grid);
+  }
+
+  /* ---------- print selection sheet ---------- */
+  function openPrintSelectSheet(){
+    const items = collectPrintableEntries();
+    if (!items.length){
+      sheetEl.className = 'sheet';
+      sheetEl.innerHTML =
+        '<h2>Stampa le foto</h2>'+
+        '<p class="sheet-theme">Non ci sono ancora foto caricate da stampare.</p>'+
+        '<div class="sheet-actions"><button type="button" class="btn btn-ghost" id="closePrintSelectBtn">Chiudi</button></div>';
+      overlayEl.classList.add('show');
+      return;
+    }
+    printSelection = new Set(items.map(it => it.n+'_'+it.name)); // default: all selected
+    renderPrintSelectSheet(items);
+    overlayEl.classList.add('show');
+  }
+
+  function renderPrintSelectSheet(items){
+    const itemsHtml = items.map(it => {
+      const key = it.n+'_'+it.name;
+      const checked = printSelection.has(key) ? 'checked' : '';
+      return '<label class="print-select-item" data-key="'+key+'">'+
+        '<input type="checkbox" data-key="'+key+'" '+checked+'>'+
+        '<div class="mini-polaroid">'+
+          '<div class="mp-photo"><img src="'+it.src+'" alt="'+escapeHtml(it.name)+', giorno '+it.n+'"></div>'+
+          '<div class="mp-cap">'+escapeHtml(it.name)+' · g'+it.n+'</div>'+
+        '</div>'+
+      '</label>';
+    }).join('');
+    sheetEl.className = 'sheet wide';
+    sheetEl.innerHTML =
+      '<h2>Scegli le foto da stampare</h2>'+
+      '<p class="sheet-theme">Restano sempre nella cornice polaroid</p>'+
+      '<div class="print-select-grid">'+itemsHtml+'</div>'+
+      '<div class="sheet-actions">'+
+        '<button type="button" class="btn btn-ghost" id="selectAllBtn">Seleziona/deseleziona tutte</button>'+
+        '<button type="button" class="btn btn-primary" id="confirmPrintBtn">Stampa selezionate</button>'+
+      '</div>';
   }
 
   gridEl.addEventListener('click', e => {
@@ -540,8 +604,34 @@
       submitBlock(activeDay, uploadBtn.dataset.name);
       return;
     }
+
+    const closePrintSelect = e.target.closest('#closePrintSelectBtn');
+    if (closePrintSelect){ closeSheet(); return; }
+    const selectAllBtn = e.target.closest('#selectAllBtn');
+    if (selectAllBtn){
+      const items = collectPrintableEntries();
+      const allSelected = items.every(it => printSelection.has(it.n+'_'+it.name));
+      if (allSelected) printSelection.clear();
+      else items.forEach(it => printSelection.add(it.n+'_'+it.name));
+      renderPrintSelectSheet(items);
+      return;
+    }
+    const confirmPrintBtn = e.target.closest('#confirmPrintBtn');
+    if (confirmPrintBtn){
+      renderPrintArea(printSelection);
+      closeSheet();
+      setTimeout(() => window.print(), 50);
+      return;
+    }
   });
   sheetEl.addEventListener('change', e => {
+    const checkbox = e.target.closest('.print-select-grid input[type=checkbox]');
+    if (checkbox){
+      const key = checkbox.dataset.key;
+      if (checkbox.checked) printSelection.add(key);
+      else printSelection.delete(key);
+      return;
+    }
     const input = e.target.closest('.block-file-input');
     if (!input) return;
     const name = input.dataset.name;
@@ -859,10 +949,7 @@
     }
   }
   document.getElementById('exportBtn').addEventListener('click', exportCalendar);
-  document.getElementById('printBtn').addEventListener('click', () => {
-    renderPrintArea();
-    window.print();
-  });
+  document.getElementById('printBtn').addEventListener('click', openPrintSelectSheet);
 
   /* ---------- go ---------- */
   render();
